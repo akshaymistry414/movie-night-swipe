@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mistry Movie Night</title>
+<meta name="claude:search" content="A movie night picker for couples: choose a genre and filter by year, length, rating, votes or actor, and see films you both liked, then swipe film cards right to like or left to skip, Tinder-style, and see your shortlist at the end. Dark cinema look with bold poster-like cards. Also known as a movie matcher or swipe-to-watch app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#0e0c0b);--ink:light-dark(#151210,#f4efe6);--mut:light-dark(#5f574f,#a99f94);--red:#e5322d;--card:light-dark(#fff,#1b1816);--line:light-dark(#ddd3c5,#2d2825)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:520px;margin:0 auto;padding:20px 16px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+header h1{font-size:34px;letter-spacing:.5px}header h1 b{color:var(--red);font-weight:400}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<header><h1>Mistry Movie Night</h1><a class="hbtn" href="#side">♥ Matches<span id="mcount"></span></a></header>
+
+<style>
+main{max-width:520px;margin:0 auto;padding:8px 16px 32px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.filters input,.filters select{width:100%;min-height:44px;font:16px Inter,sans-serif;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.filters .who{grid-column:span 3}
+.filters .gsel{grid-column:span 2}
+@media(max-width:480px){.filters .gsel,.filters .who{grid-column:span 1}}
+@media(max-width:480px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meta{font-size:14px;opacity:.9;margin-top:8px}
+.cardx a,.list a{color:inherit;font-weight:700}
+.wbox{position:relative}
+.sug{position:absolute;z-index:20;top:calc(100% + 4px);right:0;min-width:100%;width:max-content;max-width:min(340px,calc(100vw - 32px));margin:0;padding:4px;list-style:none;background:var(--card);border:1.5px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #0004;max-height:320px;overflow-y:auto}
+.sug li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug li{display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center;padding:0 10px;border-radius:8px;cursor:pointer}
+.sug li small{color:var(--mut);flex:none}
+.sug li[aria-selected=true],.sug li:hover{background:var(--line)}
+.sug b{color:var(--red);font-weight:700}
+.count{margin:0 0 10px;font-size:15px;color:var(--mut)}
+.count b{color:var(--ink);font-size:17px}
+.side{max-width:520px;margin:0 auto;padding:8px 16px 0}
+.side h2{font-size:30px;margin:8px 0 6px}
+.side details{border-top:1px solid var(--line);padding:6px 0}
+.side summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.side .list{margin:4px 0 12px}
+.list small.who2{color:var(--red);font-weight:600}
+.rowb{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.rowb button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:14px;font-weight:600}
+.list li.none{color:var(--mut);font-size:15px}
+.hbtn{color:inherit;text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 12px;white-space:nowrap}
+.empty{text-align:center;padding:48px 16px;color:var(--mut)}
+.deck{position:relative;height:min(62vh,520px);margin-top:4px}
+.cardx{position:absolute;inset:0;isolation:isolate;background:#111;border-radius:20px;overflow:hidden;color:#fff;touch-action:none;user-select:none;box-shadow:0 18px 40px #0005;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;transition:transform .3s ease}
+.cardx.drag{transition:none}
+.cardx .yr{font-size:14px;opacity:.85;font-weight:600}
+.cardx h2{font-size:clamp(34px,9vw,48px);margin:4px 0 8px;text-shadow:0 2px 12px #0006}
+.cardx p{margin:0;font-size:16px;max-width:36ch;opacity:.95}
+.cardx .art{position:absolute;inset:0;z-index:-1}
+.art img,.list img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art.has::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,#000e 0%,#000a 40%,#0000 70%)}
+.list i{position:relative;overflow:hidden}
+.stamp{position:absolute;top:24px;padding:4px 12px;border:4px solid;border-radius:8px;font:28px Anton,sans-serif;opacity:0;transform:rotate(-12deg)}
+.stamp.yes{left:20px;color:#5df29b}.stamp.no{right:20px;color:#ff6b66;transform:rotate(12deg)}
+.svs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sv{font-size:13px;font-weight:700;padding:3px 9px;border-radius:6px;color:#fff}.svN{background:#e50914}.svP{background:#1a98ff}.svD{background:#113ccf}
+.src{font-size:13px;color:var(--mut);text-align:center;margin-top:24px}
+.acts{display:flex;justify-content:center;gap:28px;margin-top:20px}
+.acts button{width:68px;height:68px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:28px;color:var(--ink)}
+.acts .like{color:var(--red)}
+.end{text-align:center;padding:24px 8px}
+.end h2{font-size:36px;margin-bottom:8px}
+.list{list-style:none;padding:0;margin:16px 0;text-align:start}
+.list li{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.list i{width:44px;height:60px;border-radius:6px;flex:none}
+.list small{display:block;color:var(--mut)}
+.again{min-height:48px;padding:0 24px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:700}
+.hint{text-align:center;font-size:14px;color:var(--mut);margin-top:12px}
+</style>
+<main>
+  <div class="filters">
+    <select id="g" class="gsel" aria-label="Genre"></select>
+    <select id="g2" class="gsel" aria-label="Second genre"></select>
+    <input id="yf" type="number" inputmode="numeric" placeholder="From year" aria-label="Released from year">
+    <input id="yt" type="number" inputmode="numeric" placeholder="To year" aria-label="Released up to year">
+    <select id="rt" aria-label="Length"><option value="">Any length</option><option value="90">Under 1h 30m</option><option value="120">Under 2h</option><option value="150">Under 2h 30m</option></select>
+    <select id="mr" aria-label="Minimum rating"><option value="">Any rating</option><option value="6">6 and up</option><option value="6.5">6.5 and up</option><option value="7">7 and up</option><option value="7.5">7.5 and up</option><option value="8">8 and up</option></select>
+    <select id="mv" aria-label="Minimum votes"><option value="">Any votes</option><option value="100">100+ votes</option><option value="1000">1,000+ votes</option><option value="5000">5,000+ votes</option><option value="10000">10,000+ votes</option></select>
+    <div class="who wbox"><input id="who" type="search" placeholder="Actor or director" aria-label="Actor or director" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"><ul id="sug" class="sug" role="listbox" hidden></ul></div>
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="deck" id="deck" aria-live="polite"><p class="empty">Loading films…</p></div>
+  <div class="acts" id="acts">
+    <button class="nope" id="nope" aria-label="Skip">✕</button>
+    <button class="like" id="like" aria-label="Like">♥</button>
+  </div>
+  <p class="hint" id="hint">Drag the card, use the buttons, or press ← and →</p>
+</main>
+<section id="side" class="side">
+  <h2 id="hmatch">Matches</h2>
+  <p class="note" id="mnote"></p>
+  <ul class="list" id="mlist"></ul>
+  <details><summary>Your likes <span id="lcount"></span></summary><ul class="list" id="llist"></ul></details>
+  <details><summary>Watched <span id="wcount"></span></summary><ul class="list" id="wlist"></ul></details>
+  <p class="note" id="sync"></p>
+</section>
+<main class="foot">
+  <p class="src" id="src">Availability from JustWatch UK, checked 15–19 Dec 2026. Films come and go, so check the app before you settle in.</p>
+</main>
+
+<script>
+{
+const G={christmas:'Christmas',action:'Action',adventure:'Adventure',comedy:'Comedy',drama:'Drama',thriller:'Thriller',crime:'Crime',mystery:'Mystery',horror:'Horror',scifi:'Sci-fi',fantasy:'Fantasy',romance:'Romance',family:'Family',animation:'Animation',documentary:'Documentary',history:'History',war:'War',western:'Western',music:'Music',tvmovie:'TV movie'};
+const SV={N:'Netflix',P:'Prime Video',D:'Disney+'};
+// Title|year|services|genres|blurb. Availability from JustWatch UK, checked 15-19 Dec 2026.
+const RAW=`Dune: Part Two|2024|N|scifi action|Paul Atreides joins the Fremen and takes the fight to House Harkonnen.
+The Polar Express|2004|NP|christmas family|A doubting boy boards a magical train to the North Pole on Christmas Eve.
+Love Actually|2003|NP|christmas romance comedy|Ten tangled London love stories in the run-up to Christmas.
+The Holiday|2006|NP|christmas romance|Two heartbroken women swap homes in LA and Surrey for the festive season.
+Krampus|2015|N|horror christmas|A family's grim Christmas summons a monstrous anti-Santa.
+Godzilla Minus One|2023|N|action scifi|A war-scarred pilot faces Godzilla in post-war Japan.
+How the Grinch Stole Christmas|2000|NPD|christmas family comedy|Jim Carrey's green grump plots to steal Whoville's Christmas.
+The Grinch|2018|NPD|christmas family|An animated take on the grump who hates the festive season.
+Nativity!|2009|ND|christmas comedy family|A teacher's fib about Hollywood coming to the school play gets out of hand.
+Tenet|2020|N|action scifi thriller|A secret agent learns to move against the flow of time.
+Interstellar|2014|NP|scifi drama|Astronauts cross a wormhole to find humanity a new home.
+Last Christmas|2019|NP|christmas romance|A drifting London elf-shop worker meets someone who changes her outlook.
+Klaus|2019|N|christmas family|A lazy postman and a reclusive toymaker start something big in a frozen town.
+The Brutalist|2024|N|drama|A Hungarian architect rebuilds his life in post-war America.
+Wicked|2024|N|family romance|The untold friendship of the witches of Oz, as a big-screen musical.
+The Matrix|1999|NP|action scifi|A hacker discovers his world is a simulation and joins the resistance.
+Inception|2010|N|scifi action thriller|A thief who steals ideas through dreams takes on one last job.
+Conclave|2024|N|thriller drama|A cardinal uncovers secrets while running the election of a new pope.
+Deck the Halls|2006|N|christmas comedy|Two neighbours go to war over Christmas lights.
+Nobody|2021|N|action|A mild-mannered dad turns out to have a very violent past.
+Arrival|2016|N|scifi drama|A linguist races to decode the language of alien visitors.
+Furiosa: A Mad Max Saga|2024|N|action|The origin of the road warrior Furiosa in the wasteland.
+Twilight|2008|N|romance|A teenager in a rainy town falls for a mysterious vampire.
+Good Will Hunting|1997|N|drama|A janitor with a gift for maths works through his past with a therapist.
+Anora|2024|N|drama comedy romance|A Brooklyn dancer's whirlwind marriage to an oligarch's son unravels.
+Practical Magic|1998|N|romance comedy|Two witch sisters deal with a family curse on love.
+September 5|2024|N|thriller drama|A TV sports crew ends up covering the 1972 Munich hostage crisis live.
+Se7en|1995|N|thriller|Two detectives hunt a killer who models murders on the seven deadly sins.
+The Hunger Games|2012|P|action scifi|Katniss volunteers for a televised fight to the death.
+The Hunger Games: Catching Fire|2013|P|action scifi|Katniss is pulled back into the arena for an all-star edition.
+The Hunger Games: Mockingjay - Part 1|2014|P|action scifi|Katniss becomes the face of a growing rebellion.
+A Cure for Wellness|2016|P|horror thriller|A young executive finds something very wrong at an Alpine spa.
+Brazil|1985|P|scifi comedy|A clerk in a nightmare bureaucracy dreams of escape.
+Empire Records|1995|P|comedy|Staff at an indie record shop fight to save it in one chaotic day.
+Project Hail Mary|2026|P|scifi|A science teacher wakes alone on a spaceship with Earth's fate on his shoulders.
+This Boy's Life|1993|P|drama|A teenager clashes with his controlling new stepfather.
+Arthur Christmas|2011|P|christmas family|Santa's clumsy son has one night to deliver a forgotten present.
+Love & Other Drugs|2010|P|romance|A pharma salesman falls for a free-spirited woman.
+Birdman|2014|P|drama comedy|A faded superhero actor stakes everything on a Broadway play.
+JFK|1991|P|thriller drama|A New Orleans prosecutor reopens the Kennedy assassination.
+The King of Comedy|1982|P|comedy drama|A wannabe comic goes to extremes to get on a talk show.
+The Man with the Bag|2025|P|christmas action comedy|Santa needs help getting his magic bag back.
+Once Upon a Time in Hollywood|2019|P|drama comedy|A fading actor and his stunt double drift through 1969 LA.
+Meet the Parents|2000|PD|comedy|A nervous nurse meets his girlfriend's terrifying ex-CIA dad.
+Meet the Fockers|2004|D|comedy|The two families finally meet, and it goes as badly as you'd hope.
+Little Fockers|2010|PD|comedy|Greg's father-in-law is still testing him, years later.
+Rocky|1976|P|drama|A small-time boxer gets a shot at the world title.
+Blade Runner|1982|P|scifi thriller|A detective hunts rogue androids in a rain-soaked future LA.
+Blade Runner 2049|2017|P|scifi|A new blade runner uncovers a secret that could change everything.
+Zulu|1964|P|action drama|A small British garrison faces a huge Zulu army at Rorke's Drift.
+Jingle All the Way|1996|PD|christmas comedy family|A dad battles the crowds for the year's must-have toy.
+Terminator 2: Judgment Day|1991|P|action scifi|A reprogrammed Terminator protects the boy who will save humanity.
+Knock Knock|2015|P|thriller horror|A family man lets two strangers in on a stormy night.
+The Muppet Christmas Carol|1992|D|christmas family|Michael Caine's Scrooge meets the Muppets.
+Home Alone|1990|D|christmas family comedy|A boy left behind at Christmas defends the house from burglars.
+Home Alone 2: Lost in New York|1992|D|christmas family comedy|Kevin ends up alone in New York with the same burglars.
+Die Hard|1988|D|action christmas thriller|A cop takes on terrorists in an LA tower on Christmas Eve.
+Die Hard 2|1990|D|action christmas|John McClane faces terrorists at a snowed-in airport.
+Miracle on 34th Street|1994|D|christmas family|A department-store Santa insists he's the real thing.
+Toy Story 5|2026|D|family|Woody, Buzz and the gang are back.
+The Nightmare Before Christmas|1993|D|christmas family|The king of Halloween tries to take over Christmas.
+The Santa Clause|1994|D|christmas family comedy|A dad accidentally becomes Santa Claus.
+Nativity 2: Danger in the Manger!|2012|D|christmas comedy family|A new teacher takes the class to a national singing contest.
+The Family Stone|2005|D|christmas comedy drama|A buttoned-up woman meets her boyfriend's free-spirited family at Christmas.
+The Mandalorian and Grogu|2026|D|scifi action|Din Djarin and Grogu's adventures on the big screen.
+While You Were Sleeping|1995|D|romance christmas|A lonely ticket clerk is mistaken for a coma patient's fiancée.
+Hocus Pocus|1993|D|family comedy|Three witches are brought back to life on Halloween in Salem.
+Three Billboards Outside Ebbing, Missouri|2017|D|drama comedy|A grieving mother calls out the local police with three billboards.
+A Christmas Carol|2009|D|christmas family|Jim Carrey plays Scrooge in an animated retelling.
+Spider-Man: No Way Home|2021|D|action|Peter Parker's identity is out, and the multiverse cracks open.
+Spider-Man: Into the Spider-Verse|2018|D|action family|Miles Morales meets Spider-People from other dimensions.
+Annihilation|2018|D|scifi horror|A biologist leads a team into a mysterious, mutating zone.
+The Menu|2022|D|thriller horror comedy|A couple's exclusive island dinner turns sinister.
+The Devil Wears Prada 2|2026|D|comedy|Miranda and Andy are back in the fashion world.
+The Banshees of Inisherin|2022|D|drama comedy|A man is crushed when his best friend suddenly ends their friendship.
+The Sixth Sense|1999|D|thriller horror|A child psychologist treats a boy who says he sees dead people.
+Kingdom of Heaven|2005|D|action drama|A blacksmith becomes a knight defending Jerusalem.
+All of Us Strangers|2023|D|drama romance|A screenwriter finds his late parents living as they were.
+Dead Poets Society|1989|D|drama|An unconventional teacher inspires boys at a strict school.
+Master and Commander: The Far Side of the World|2003|D|action drama|A Royal Navy captain chases a French warship around Cape Horn.`;
+const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const col=t=>{const h=hue(t);return[`hsl(${h} 70% 45%)`,`hsl(${(h+40)%360} 60% 12%)`]};
+let F=RAW.split('\n').map(l=>{const[t,y,s,g,d]=l.split('|');return{t,y,s:[...s],gs:g.split(' '),d,c:col(t)}});
+let S={g:'christmas',g2:'',i:0,liked:[],f:{yf:'',yt:'',rt:'',mr:'',mv:'',who:''},seed:0};
+let O=[];
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=()=>{if(!S.seed)S.seed=1+Math.floor(Math.random()*2147483646);const r=rng(S.seed),a=F.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}O=a};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const norm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const pass=f=>{const q=S.f,y=+f.y||0;
+  if(q.yf&&y<+q.yf)return false;if(q.yt&&y>+q.yt)return false;
+  if(q.rt&&!(f.rt&&f.rt<=+q.rt))return false;
+  if(q.mr&&!((+f.rating||0)>=+q.mr))return false;
+  if(q.mv&&!((+f.v||0)>=+q.mv))return false;
+  if(q.who){const n=norm(q.who.trim());if(n&&![...(f.cast||[]),...(f.dir||[])].some(p=>norm(p).includes(n)))return false}
+  return true};
+const inG=f=>f.gs.includes(S.g)&&(!S.g2||f.gs.includes(S.g2));
+const gName=()=>G[S.g]+(S.g2?' + '+G[S.g2]:'');
+const kf=f=>f.id?String(f.id):'t:'+f.t;
+const deckOf=()=>O.filter(f=>inG(f)&&pass(f)&&!ME.seen.has(kf(f))&&!ME.watched.has(kf(f)));
+const hm=m=>m?`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`:'';
+const pUrl=(f,w)=>/^\/[\w-]+\.(jpg|png)$/.test(f.p||'')?`https://image.tmdb.org/t/p/${w}${f.p}`:'';
+const tgt=window.claude?' rel="noopener"':' target="_blank" rel="noopener"';
+const fmtV=n=>n>=1000?(n/1000).toFixed(n<10000?1:0).replace(/\.0$/,'')+'k votes':n+' votes';
+const safeUrl=u=>/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]+$/.test(u||'')?u:'';
+const badges=f=>f.s.map(k=>`<span class="sv sv${k}">${SV[k]}</span>`).join('');
+const bg=c=>`linear-gradient(160deg,${c[0]},${c[1]})`;
+
+function chips(){
+  const sel=$('g'),opts=Object.entries(G).filter(([k])=>k===S.g||F.some(f=>f.gs.includes(k)));
+  const html=opts.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}
+  sel.value=S.g;
+  const co=new Set();for(const f of F)if(f.gs.includes(S.g))for(const x of f.gs)co.add(x);
+  const s2=$('g2'),h2='<option value="">+ Second genre</option>'+Object.entries(G).filter(([k])=>k!==S.g&&(co.has(k)||k===S.g2)).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  if(s2.dataset.h!==h2){s2.innerHTML=h2;s2.dataset.h=h2}
+  s2.value=S.g2;
+}
+const thumb=f=>`<i style="background:${bg(f.c)}">${pUrl(f,'w92')?`<img src="${pUrl(f,'w92')}" alt="">`:''}</i>`;
+const sub=f=>`${esc(f.y)} · ${f.s.map(k=>SV[k]).join(', ')}${safeUrl(f.trailer)?` · <a href="${safeUrl(f.trailer)}"${tgt}>Trailer</a>`:''}`;
+function render(){
+  chips();
+  const all=O.filter(f=>inG(f)&&pass(f)),d=all.filter(f=>!ME.seen.has(kf(f))&&!ME.watched.has(kf(f))),deck=$('deck');
+  $('count').innerHTML=`<b>${all.length.toLocaleString()}</b> film${all.length===1?'':'s'} match your filters`+(all.length&&d.length<all.length?` · ${d.length.toLocaleString()} you haven't swiped yet`:'');
+  const stop=html=>{deck.style.height='auto';$('acts').hidden=true;$('hint').hidden=true;deck.innerHTML=html;fixImgs()};
+  if(!all.length)return stop('<p class="empty">No films match these filters. Try widening them.</p>');
+  if(!d.length){
+    const mine=all.filter(f=>ME.liked.has(kf(f))&&!ME.watched.has(kf(f)));
+    const skipped=all.filter(f=>ME.seen.has(kf(f))&&!ME.liked.has(kf(f))&&!ME.watched.has(kf(f))).length;
+    return stop(`<div class="end"><h2>You've swiped them all</h2>
+      <p class="note">${mine.length?'Here are the ones you liked. Pick one for tonight.':'Nothing grabbed you here. Try another genre or widen the filters.'}</p>
+      <ul class="list">${mine.map(f=>`<li>${thumb(f)}<div><b>${esc(f.t)}</b><small>${sub(f)}</small></div></li>`).join('')}</ul>
+      ${skipped?`<button class="again" id="again">Bring back the ${skipped.toLocaleString()} I skipped</button>`:''}</div>`);
+  }
+  deck.style.height='';$('acts').hidden=false;$('hint').hidden=false;
+  deck.innerHTML=d.slice(0,2).reverse().map((f,k,a)=>`<div class="cardx" ${k===a.length-1?'id="top"':''} style="${k===a.length-1?'':'transform:scale(.95) translateY(10px)'}">
+    <div class="art${pUrl(f)?' has':''}" style="background:${bg(f.c)}">${pUrl(f,'w500')?`<img src="${pUrl(f,'w500')}" alt="" draggable="false">`:''}</div>
+    <span class="stamp yes">WATCH</span><span class="stamp no">SKIP</span>
+    <div class="svs">${badges(f)}</div><span class="yr">${[esc(f.y),f.rating?`★ ${esc(f.rating)}${f.v?` (${fmtV(f.v)})`:''}`:'',hm(f.rt),esc(f.cert||'')].filter(Boolean).join(' · ')}</span><h2>${esc(f.t)}</h2><p>${esc(f.d)}</p>${f.cast&&f.cast.length?`<p class="meta">Starring ${esc(f.cast.slice(0,3).join(', '))}${f.dir&&f.dir.length?` · Dir. ${esc(f.dir[0])}`:''}</p>`:''}${safeUrl(f.trailer)?`<p class="meta"><a href="${safeUrl(f.trailer)}"${tgt}>▶ Watch trailer</a></p>`:''}</div>`).join('');
+  fixImgs();bindDrag($('top'));
+}
+// ---- remembering swipes, and couples mode ----
+const ME={liked:new Set(),seen:new Set(),watched:new Set()};
+const pend={add:{liked:new Set(),seen:new Set(),watched:new Set()},rem:{liked:new Set(),seen:new Set(),watched:new Set()}};
+let others=[],myId=null,DB=null,USER=null,loaded=false,wT=null,firstSync=true;
+const LS='mmn-v1';
+try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)for(const k of ['liked','watched'])(j[k]||[]).forEach(x=>ME[k].add(String(x)))}catch(e){}
+const toObj=()=>({liked:[...ME.liked],watched:[...ME.watched]});
+const flag=(set,k,on)=>{if(on){ME[set].add(k);pend.add[set].add(k);pend.rem[set].delete(k)}else{ME[set].delete(k);pend.rem[set].add(k);pend.add[set].delete(k)}};
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(toObj()))}catch(e){}
+  if(DB&&myId&&loaded){clearTimeout(wT);wT=setTimeout(()=>{DB.doc('people/'+myId).set({...toObj(),at:Date.now()}).catch(()=>{$('sync').textContent='Couldn\'t save to the shared list just now. Your swipes are kept on this device.'})},800)}
+}
+const byKey=()=>{const m=new Map();for(const f of F)m.set(kf(f),f);return m};
+function renderSide(){
+  const M=byKey(),rows=(keys,btns)=>[...keys].map(k=>M.get(k)).filter(Boolean).map(f=>`<li>${thumb(f)}<div><b>${esc(f.t)}</b><small>${sub(f)}</small>${btns(f)}</div></li>`).join('');
+  const live=k=>!ME.watched.has(k);
+  // matches
+  const match=new Map();
+  for(const o of others)for(const k of o.liked)if(ME.liked.has(k)&&live(k)&&!o.watched.has(k)){if(!match.has(k))match.set(k,[]);match.get(k).push(o.id)}
+  $('mcount').textContent=match.size?` · ${match.size}`:'';
+  $('hmatch').textContent=match.size?`${match.size} match${match.size>1?'es':''}`:'Matches';
+  let note='';
+  if(!DB)note='Couples mode works in the claude.ai version of this app, where your swipes are shared. Here, your swipes are only remembered on this device.';
+  else if(!others.length)note='Share this app with your partner from the Share button on claude.ai. When you both swipe right on the same film, it shows up here.';
+  else if(!match.size)note='No matches yet. Keep swiping: films you both like will show up here.';
+  $('mnote').textContent=note;$('mnote').hidden=!note;
+  $('mlist').innerHTML=[...match].map(([k,ids])=>{const f=M.get(k);return f?`<li>${thumb(f)}<div><b>${esc(f.t)}</b><small>${sub(f)}</small><small class="who2">Liked by you and ${ids.map(id=>`<span data-uid="${esc(id)}">someone</span>`).join(', ')}</small><span class="rowb"><button data-act="watched" data-k="${esc(k)}">Watched</button></span></div></li>`:''}).join('');
+  // my likes and watched
+  const likes=[...ME.liked].filter(live).reverse(),wat=[...ME.watched].reverse();
+  $('lcount').textContent=`(${likes.length})`;$('wcount').textContent=`(${wat.length})`;
+  $('llist').innerHTML=rows(likes,f=>`<span class="rowb"><button data-act="watched" data-k="${esc(kf(f))}">Watched</button><button data-act="unlike" data-k="${esc(kf(f))}">Remove</button></span>`)||'<li class="none">Swipe right on films and they\'ll collect here.</li>';
+  $('wlist').innerHTML=rows(wat,f=>`<span class="rowb"><button data-act="unwatch" data-k="${esc(kf(f))}">Not watched</button></span>`)||'<li class="none">Films you mark as watched won\'t come up again.</li>';
+  fixImgs($('side'));
+  if(USER){const ids=[...new Set([...match.values()].flat())];if(ids.length)USER.profiles(ids).then(ps=>{for(const el of $('side').querySelectorAll('[data-uid]'))el.textContent=(ps&&ps[el.dataset.uid]&&ps[el.dataset.uid].name)||'your partner'}).catch(()=>{})}
+}
+async function connect(){
+  try{
+    const c=window.claude;if(!c||!c.use)return;
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    DB=db;USER=user;myId=id;$('sync').textContent='Syncing your swipes…';
+    const t=setTimeout(()=>{if(!loaded)$('sync').textContent='Still connecting. Your swipes are saved on this device meanwhile.'},10000);
+    db.collection('people').onSnapshot(snap=>{
+      const cache=!!(snap.metadata&&snap.metadata.fromCache);let mine=null;others=[];
+      for(const d of snap.docs){const x=d.data()||{};if(d.id===myId)mine=x;else others.push({id:d.id,liked:new Set((x.liked||[]).map(String)),watched:new Set((x.watched||[]).map(String))})}
+      if(mine){for(const k of ['liked','watched']){ME[k]=new Set((mine[k]||[]).map(String));pend.add[k].forEach(x=>ME[k].add(x));pend.rem[k].forEach(x=>ME[k].delete(x))}}
+      if(!cache&&!loaded){loaded=true;clearTimeout(t);$('sync').textContent='Your swipes are saved to your account and shared with anyone you share this app with.';if(pend.add.liked.size||pend.add.watched.size||(!mine&&(ME.liked.size||ME.watched.size)))save()}
+      if(mine&&firstSync){firstSync=false;render()}
+      renderSide();
+    },()=>{clearTimeout(t);$('sync').textContent='Couldn\'t reach the shared list. Your swipes are saved on this device.'});
+  }catch(e){}
+}
+function fixImgs(root){for(const i of (root||$('deck')).querySelectorAll('img')){const bad=()=>{i.parentElement.classList.remove('has');i.remove()};if(i.complete&&!i.naturalWidth)bad();else i.addEventListener('error',bad)}}
+function decide(yes){
+  const top=$('top');if(!top)return;
+  const f=deckOf()[0];if(!f)return;const k=kf(f);
+  flag('seen',k,true);if(yes)flag('liked',k,true);save();
+  top.style.transform=`translateX(${yes?140:-140}%) rotate(${yes?25:-25}deg)`;
+  setTimeout(()=>{render();renderSide()},250);
+}
+function bindDrag(el){
+  if(!el)return;
+  let x0=null,dx=0;
+  const yes=el.querySelector('.yes'),no=el.querySelector('.no');
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('a'))return;x0=e.clientX;el.setPointerCapture(e.pointerId);el.classList.add('drag')});
+  el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;
+    el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
+    yes.style.opacity=Math.max(0,dx/100);no.style.opacity=Math.max(0,-dx/100)});
+  const up=()=>{if(x0===null)return;x0=null;el.classList.remove('drag');
+    if(Math.abs(dx)>100)decide(dx>0);else{el.style.transform='';yes.style.opacity=no.style.opacity=0}dx=0};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+$('g2').addEventListener('change',e=>{S.g2=e.target.value;S.i=0;ME.seen.clear();S.seed=0;shuffle();render()});
+$('g').addEventListener('change',e=>{S.g=e.target.value;if(S.g2===S.g)S.g2='';S.i=0;ME.seen.clear();S.seed=0;shuffle();render()});
+$('deck').addEventListener('click',e=>{if(e.target.id==='again'){for(const f of O)if(inG(f)&&pass(f)){const k=kf(f);if(ME.seen.has(k)&&!ME.liked.has(k))flag('seen',k,false)}save();S.seed=0;shuffle();render()}});
+$('side').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const k=b.dataset.k,a=b.dataset.act;
+  if(a==='watched')flag('watched',k,true);else if(a==='unwatch')flag('watched',k,false);else if(a==='unlike'){flag('liked',k,false)}
+  save();renderSide();render()});
+let tm;
+for(const id of ['yf','yt','rt','mr','mv','who'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{S.f[id]=$(id).value;S.i=0;ME.seen.clear();render()},250)});
+// actor/director suggestions
+let NAMES=[],sIdx=-1,sList=[];
+const buildNames=()=>{const m=new Map();for(const f of F)for(const n of new Set([...(f.cast||[]),...(f.dir||[])]))m.set(n,(m.get(n)||0)+1);
+  NAMES=[...m].sort((a,b)=>b[1]-a[1]).map(([n,c])=>({n,c,k:norm(n)}))};
+const hl=(n,q)=>{const i=norm(n).indexOf(q);return i<0?esc(n):esc(n.slice(0,i))+'<b>'+esc(n.slice(i,i+q.length))+'</b>'+esc(n.slice(i+q.length))};
+const closeSug=()=>{$('sug').hidden=true;$('who').setAttribute('aria-expanded','false');sIdx=-1};
+const showSug=()=>{const raw=$('who').value.trim(),q=norm(raw);
+  if(q.length<2){closeSug();return}
+  const starts=[],inside=[];
+  for(const x of NAMES){if(x.k===q)continue;const i=x.k.indexOf(q);if(i<0)continue;(i===0||x.k[i-1]===' '?starts:inside).push(x);if(starts.length>=8)break}
+  sList=[...starts,...inside].slice(0,8);sIdx=-1;
+  if(!sList.length){closeSug();return}
+  $('sug').innerHTML=sList.map((x,i)=>`<li role="option" id="sug${i}" data-i="${i}" aria-selected="false"><span>${hl(x.n,q)}</span><small>${x.c} film${x.c>1?'s':''}</small></li>`).join('');
+  $('sug').hidden=false;$('who').setAttribute('aria-expanded','true')};
+const pick=i=>{const x=sList[i];if(!x)return;$('who').value=x.n;closeSug();clearTimeout(tm);S.f.who=x.n;S.i=0;ME.seen.clear();render()};
+const mark=()=>{[...$('sug').children].forEach((li,i)=>li.setAttribute('aria-selected',i===sIdx));$('who').setAttribute('aria-activedescendant',sIdx>=0?'sug'+sIdx:'');$('sug').children[sIdx]?.scrollIntoView({block:'nearest'})};
+$('who').addEventListener('input',showSug);
+$('who').addEventListener('focus',showSug);
+$('who').addEventListener('keydown',e=>{if($('sug').hidden)return;
+  if(e.key==='ArrowDown'){sIdx=Math.min(sIdx+1,sList.length-1);mark();e.preventDefault()}
+  else if(e.key==='ArrowUp'){sIdx=Math.max(sIdx-1,0);mark();e.preventDefault()}
+  else if(e.key==='Enter'&&sIdx>=0){pick(sIdx);e.preventDefault()}
+  else if(e.key==='Escape')closeSug()});
+$('sug').addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(+li.dataset.i)}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.wbox'))closeSug()});
+$('like').addEventListener('click',()=>decide(true));
+$('nope').addEventListener('click',()=>decide(false));
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')decide(true);if(e.key==='ArrowLeft')decide(false)});
+
+const snap=()=>({g:S.g,f:S.f,seed:S.seed,g2:S.g2});
+const start=d=>{
+  if(d&&d.g&&G[d.g]){S.g=d.g;if(d.f)S.f={...S.f,...d.f};S.seed=d.seed|0;if(d.g2&&G[d.g2])S.g2=d.g2}
+  shuffle();
+  for(const id of ['yf','yt','rt','mr','mv','who'])$(id).value=S.f[id]||'';
+  buildNames();
+  const hasCast=F.some(f=>f.cast&&f.cast.length),hasRt=F.some(f=>f.rt);
+  $('who').disabled=!hasCast;if(!hasCast){$('who').placeholder='Actor search: run script with --details';$('who').value='';S.f.who=''}
+  $('rt').disabled=!hasRt;if(!hasRt){$('rt').value='';S.f.rt=''}
+  render();renderSide();connect()};
+window.claude?.hot?.snapshot(snap);
+const boot=()=>window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+fetch('movies.json').then(r=>r.ok?r.json():null).then(j=>{
+  const list=j&&Array.isArray(j.films)?j.films.filter(f=>f&&f.t&&Array.isArray(f.gs)&&f.gs.some(g=>G[g])):[];
+  if(list.length){
+    F=list.map(f=>({id:+f.id||0,t:String(f.t),y:String(f.y||''),s:(f.s||[]).filter(k=>SV[k]),gs:f.gs.filter(g=>G[g]),d:String(f.d||''),rating:f.rating||0,v:+(f.v??f.votes)||0,c:col(String(f.t)),cast:Array.isArray(f.cast)?f.cast.map(String):[],dir:Array.isArray(f.dir)?f.dir.map(String):[],rt:+f.rt||0,cert:String(f.cert||''),trailer:String(f.trailer||''),p:String(f.p||(String(f.poster||'').match(/\/t\/p\/\w+(\/[\w-]+\.(?:jpg|png))$/)||[])[1]||'')}));
+    $('src').textContent=`${F.length.toLocaleString()} films from TMDB, availability by JustWatch, fetched ${j.fetched||'recently'}. This app uses the TMDB API but is not endorsed or certified by TMDB.`;
+  }
+}).catch(()=>{}).finally(boot);
+}
+</script>
+</body>
+</html>
